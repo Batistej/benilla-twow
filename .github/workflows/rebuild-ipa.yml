@@ -1,0 +1,39 @@
+name: Rebuild iPhone IPA
+on:
+  push:
+    branches: [ios/rebuild-1160d51-20261231]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  package:
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1160d516409087b9de81fee11e85850595330c32
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 52976530933
+          name: inilla-ios-staticlib
+          path: target/inilla-ios-out
+      - name: Package and verify iPhone build
+        env:
+          INILLA_BUNDLE_ID: org.batistej.benillatest
+          INILLA_BUILD: '2'
+        run: |
+          bash ios/package-ipa.sh
+          cd target/inilla-ios-out
+          mv iNilla.ipa Benilla-TWOW-Test.ipa
+          unzip -tq Benilla-TWOW-Test.ipa
+          shasum -a 256 Benilla-TWOW-Test.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Benilla-TWOW-Test
+          path: target/inilla-ios-out/Benilla-TWOW-Test.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
