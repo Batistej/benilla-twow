@@ -50,24 +50,35 @@
             ShowUIPanel(BenillaOptionsFrame)
         end)
 
-        for _, fold in ipairs({
-            { GameMenuButtonSoundOptions, GameMenuButtonOptions },
-            { GameMenuButtonUIOptions, GameMenuButtonSoundOptions },
-        }) do
-            local button, above = fold[1], fold[2]
+        -- Custom clients may omit one or both options buttons. Fold only
+        -- existing frames and never anchor to an absent sibling.
+        local function foldOption(button, above)
+            if not button then
+                return above
+            end
             button:Hide()
             button:ClearAllPoints()
             button:SetPoint("TOP", above, "BOTTOM", 0, button:GetHeight())
+            return button
         end
-        -- Key Bindings keeps its stock anchor, 1 under UI Options: the era rungs hang from its
-        -- top, so an addon that inserts a button above it and re-anchors it under that button
-        -- (ShaguTweaks) moves them down as it moves the stock rungs.
-        GameMenuButtonKeybindings:Hide()
+        local lastOption = foldOption(GameMenuButtonSoundOptions, GameMenuButtonOptions)
+        lastOption = foldOption(GameMenuButtonUIOptions, lastOption)
+        if GameMenuButtonKeybindings then
+            GameMenuButtonKeybindings:Hide()
+            if not GameMenuButtonSoundOptions or not GameMenuButtonUIOptions then
+                GameMenuButtonKeybindings:ClearAllPoints()
+                GameMenuButtonKeybindings:SetPoint("TOP", lastOption, "BOTTOM", 0, -1)
+            end
+        end
 
         -- The era's Edit Mode, with nothing behind it yet: disabled.
         local editMode = CreateFrame("Button", "BenillaGameMenuButtonEditMode", GameMenuFrame,
             "GameMenuButtonTemplate")
-        editMode:SetPoint("TOP", GameMenuButtonKeybindings, "TOP", 0, -19)
+        if GameMenuButtonKeybindings then
+            editMode:SetPoint("TOP", GameMenuButtonKeybindings, "TOP", 0, -19)
+        else
+            editMode:SetPoint("TOP", lastOption, "BOTTOM", 0, -20)
+        end
         editMode:SetText("Edit Mode")
         editMode:Disable()
         local support = CreateFrame("Button", "BenillaGameMenuButtonSupport", GameMenuFrame,
