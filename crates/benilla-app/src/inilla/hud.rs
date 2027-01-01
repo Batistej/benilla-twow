@@ -191,7 +191,7 @@ fn draw(
                     } else if matches!(el.binding(), Some(PadBinding::Command(c)) if c == "JUMP") {
                         draw_jump(&painter, rect, a, pressed);
                     } else {
-                        draw_button(&painter, rect, a, &label, pressed);
+                        draw_button(&painter, rect, a, super::ui::fr(&label), pressed);
                     }
                 }
             }
@@ -631,7 +631,7 @@ fn draw_radial(
                 p.image(tex, rect, icon_uv(), egui::Color32::WHITE);
                 // The name under the icon, so a new player learns what the picture means.
                 let galley = p.layout_no_wrap(
-                    (*label).to_string(),
+                    super::ui::fr(label).to_string(),
                     egui::FontId::proportional(if sel { 13.0 } else { 11.0 }),
                     if sel { GOLD } else { egui::Color32::WHITE },
                 );
@@ -651,7 +651,7 @@ fn draw_radial(
                 p.text(
                     at,
                     egui::Align2::CENTER_CENTER,
-                    label,
+                    super::ui::fr(label),
                     egui::FontId::proportional(if sel { 13.0 } else { 11.0 }),
                     if sel { INK } else { egui::Color32::WHITE },
                 );
@@ -689,7 +689,7 @@ fn draw_hub(
                     let (label, cmd) = RADIAL_ITEMS[*w];
                     match command_icon(cmd).and_then(|path| icons.get(path).copied()) {
                         Some(tex) => draw_icon_button(p, rect, a, tex, sel),
-                        None => draw_button(p, rect, a, label, sel),
+                        None => draw_button(p, rect, a, super::ui::fr(label), sel),
                     }
                 }
                 HubItem::More => {
@@ -707,9 +707,9 @@ fn draw_hub(
     }
     if let Some(item) = hub.selected.and_then(|s| hub.item(s)) {
         let name = match item {
-            HubItem::View(v) => v.clone(),
-            HubItem::Window(w) => RADIAL_ITEMS[*w].0.to_string(),
-            HubItem::More => "All windows".to_string(),
+            HubItem::View(v) => super::ui::fr(v).to_owned(),
+            HubItem::Window(w) => super::ui::fr(RADIAL_ITEMS[*w].0).to_string(),
+            HubItem::More => "Toutes les fenêtres".to_string(),
         };
         let mid = hub.start + hub.sweep / 2.0;
         let at = c + egui::vec2(mid.cos(), mid.sin()) * (hub.radii[1] + 58.0);
@@ -943,7 +943,7 @@ fn chat_bar(
                         ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                             if !chat.chat {
                                 ui.label(
-                                    egui::RichText::new("Typing…")
+                                    egui::RichText::new("Saisie…")
                                         .size(16.0)
                                         .color(egui::Color32::WHITE),
                                 );
@@ -1045,7 +1045,7 @@ fn draw_pad_bar(
             alpha(egui::Color32::WHITE, 0.85),
         ),
         (l, Some(bar)) => (
-            format!("{} · {}", l.hold_label(style), bar.name()),
+            format!("{} · {}", l.hold_label(style), super::ui::fr(bar.name())),
             14.0,
             GOLD,
         ),
@@ -1092,7 +1092,7 @@ fn draw_pad_bar(
             let (label, dim) = match binding.action_button() {
                 Some((_, n)) => (n.to_string(), true),
                 None if matches!(binding, PadBinding::None) => (String::new(), true),
-                None => (binding.label(), false),
+                None => (super::ui::fr(&binding.label()).to_owned(), false),
             };
             p.text(
                 rect.center(),
