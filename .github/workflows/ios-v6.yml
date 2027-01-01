@@ -1,0 +1,66 @@
+name: iNilla iOS V6
+on:
+  push:
+    branches: [ios/v6-touch-chat]
+permissions:
+  contents: read
+jobs:
+  engine:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      CARGO_INCREMENTAL: '0'
+      IPHONEOS_DEPLOYMENT_TARGET: '17.0'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 50
+      - name: Check iPhone VM input order
+        run: |
+          grep -F 'synth::run_vm_ops.before(crate::ui_script::UiInput)' crates/benilla-app/src/inilla/mod.rs
+      - run: |
+          rustup toolchain install stable --profile minimal
+          rustup target add aarch64-apple-ios
+          sudo apt-get update -q
+          sudo apt-get install -yq clang lld llvm
+      - run: ios/build-staticlib.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-engine-v6
+          path: |
+            target/inilla-ios-out/libinilla_ios.a
+            target/inilla-ios-out/lib/
+            target/inilla-ios-out/native-libs.txt
+            target/inilla-ios-out/commit.txt
+          retention-days: 1
+  package:
+    needs: engine
+    runs-on: macos-15-intel
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: ios-engine-v6
+          path: target/inilla-ios-out
+      - name: Package and verify iNilla
+        env:
+          INILLA_BUNDLE_ID: org.batistej.benillatest
+          INILLA_BUILD: '6'
+          INILLA_VERSION: '0.1.4'
+        run: |
+          bash ios/package-ipa.sh
+          cd target/inilla-ios-out
+          mv iNilla.ipa Benilla-TWOW-V6.ipa
+          unzip -tq Benilla-TWOW-V6.ipa
+          shasum -a 256 Benilla-TWOW-V6.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Benilla-TWOW-V6
+          path: target/inilla-ios-out/Benilla-TWOW-V6.ipa
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
