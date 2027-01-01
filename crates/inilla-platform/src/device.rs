@@ -372,9 +372,9 @@ mod ios {
 /// Read only on a user-initiated paste into the active chat editor.
 #[cfg(target_os = "ios")]
 pub fn chat_paste_text() -> Option<String> {
+    use objc2::msg_send;
     use objc2::rc::Retained;
     use objc2::runtime::AnyObject;
-    use objc2::msg_send;
     use objc2_foundation::NSString;
     // The non-send VM driver is on the application thread.
     objc2::MainThreadMarker::new()?;
