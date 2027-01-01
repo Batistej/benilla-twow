@@ -1363,9 +1363,22 @@ impl GlueMgr {
         let named = run
             .named()
             .and_then(|n| crate::glue_session::realm::first_named_up(&self.holder, [n]).cloned());
+        #[cfg(target_os = "ios")]
+        let named = named.or_else(|| {
+            use crate::glue_session::realm::is_down;
+            select_by_name(&self.holder, realm_name)
+                .filter(|r| !is_down(r))
+                .or_else(|| match self.holder.as_slice() {
+                    [r] if realm_name.trim().is_empty() && !is_down(r) && r.realm_type == 0
+                        && (r.name.eq_ignore_ascii_case("ComfyCraft")
+                            || r.name.eq_ignore_ascii_case("Normal")) => Some(r.clone()),
+                    _ => None,
+                })
+        });
         let (realm, why) = match named {
-            Some(realm) => (realm, "WOW_REALM"),
+            Some(realm) => (realm, "named or single normal realm"),
             None => {
+                #[cfg(not(target_os = "ios"))]
                 if let Some(realm) = select_by_name(&self.holder, realm_name) {
                     return Some(realm);
                 }
@@ -2224,6 +2237,29 @@ pub(crate) fn drive_glue_mgr(
                     mgr.on_world_authenticated(msg.realm.clone(), msg.epoch);
                 }
             }
+            #[cfg(target_os = "ios")]
+            {
+                let mut picker = IOS_REALMS.lock().unwrap_or_else(|e| e.into_inner());
+                let request = picker.1.take();
+                picker.0.clear();
+                if mgr.state == ScreenState::Idle && !mgr.connected && !mgr.reconnect {
+                    for r in &mgr.holder {
+                        if !crate::glue_session::realm::is_down(r) {
+                            picker.0.push(r.name.clone());
+                        }
+                    }
+                    if let Some(name) = request.filter(|name| picker.0.contains(name)) {
+                        picker.0.clear();
+                        mgr.realm_cells.chosen = Some(0);
+                        mgr.cells_moved = true;
+                        mgr.outbox.push(Outgoing::Cvar {
+                            name: crate::glue_session::realm::CVAR_REALM_NAME,
+                            value: name.clone(),
+                        });
+                        mgr.connect_to_realm(&name);
+                    }
+                }
+            }
             mgr.auth_waits
         };
         if auth_waits {
@@ -2559,3 +2595,17 @@ fn flush_one(
 #[cfg(test)]
 #[path = "glue_mgr_tests.rs"]
 mod tests;
+
+#[cfg(target_os = "ios")]
+static IOS_REALMS: std::sync::Mutex<(Vec<String>, Option<String>)> =
+    std::sync::Mutex::new((Vec::new(), None));
+
+#[cfg(target_os = "ios")]
+pub(crate) fn ios_realms() -> Vec<String> {
+    IOS_REALMS.lock().unwrap_or_else(|e| e.into_inner()).0.clone()
+}
+
+#[cfg(target_os = "ios")]
+pub(crate) fn ios_choose(name: String) {
+    IOS_REALMS.lock().unwrap_or_else(|e| e.into_inner()).1 = Some(name);
+}
