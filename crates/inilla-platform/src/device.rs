@@ -368,3 +368,20 @@ mod ios {
             unsafe { msg_send![&*app, openURL: &*u, options: &*options, completionHandler: done] };
     }
 }
+
+/// Read only on a user-initiated paste into the active chat editor.
+#[cfg(target_os = "ios")]
+pub fn chat_paste_text() -> Option<String> {
+    use objc2::rc::Retained;
+    use objc2::runtime::AnyObject;
+    use objc2::msg_send;
+    use objc2_foundation::NSString;
+    // The non-send VM driver is on the application thread.
+    objc2::MainThreadMarker::new()?;
+    let cls = crate::objc::class("UIPasteboard")?;
+    // SAFETY: UIKit returns the general UIPasteboard and a nullable NSString.
+    let board: Option<Retained<AnyObject>> = unsafe { msg_send![cls, generalPasteboard] };
+    let board = board?;
+    let value: Option<Retained<NSString>> = unsafe { msg_send![&*board, string] };
+    value.map(|s| s.to_string())
+}
