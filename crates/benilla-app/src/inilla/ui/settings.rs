@@ -83,10 +83,33 @@ fn general(ui: &mut egui::Ui, k: &mut Inilla) {
         ui,
         "Automatic is 1.25 on a phone: action buttons near fingertip size, and quest and vendor windows still clear of the action bars.",
     );
+    #[cfg(target_os = "ios")]
+    if let Some(home) = std::env::var_os("BENILLA_HOME") {
+        let path = std::path::PathBuf::from(home).join("inilla-locale.txt");
+        let id = egui::Id::new("inilla-locale-v4");
+        let mut current = ui.data_mut(|d| d.get_temp::<String>(id))
+            .unwrap_or_else(|| std::fs::read_to_string(&path).unwrap_or_default());
+        ui.horizontal(|ui| {
+            ui.label("Langue");
+            for (tag, label) in [("", "Auto"), ("frFR", "Français"), ("enUS", "English")] {
+                if ui.selectable_label(current == tag, label).clicked() {
+                    current = match std::fs::write(&path, tag) {
+                        Ok(()) => tag.to_owned(),
+                        Err(_) => "error".to_owned(),
+                    };
+                }
+            }
+        });
+        if current == "error" {
+            ui.label("Enregistrement impossible");
+        }
+        ui.data_mut(|d| d.insert_temp(id, current));
+        hint(ui, "Relance iNilla. Les textes en français nécessitent les données frFR.");
+    }
     ui.checkbox(&mut s.keep_screen_on, "Keep the screen on while playing");
     ui.checkbox(
         &mut s.auto_keyboard,
-        "Show the keyboard when a text box is focused",
+        "Clavier automatique en jeu",
     );
     ui.checkbox(&mut s.haptics, "Haptic feedback");
     ui.checkbox(
