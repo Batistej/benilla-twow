@@ -266,6 +266,7 @@ pub(crate) struct Synth {
     fires: Vec<(&'static str, f32)>,
     lua: Vec<LuaJob>,
     chat: Vec<String>,
+    pub(crate) paste_chat: bool,
     /// Holds latched last frame, to release what is no longer held.
     latched: HashSet<String>,
     /// Held-kind commands pressed-and-released within one frame: latched this frame, dropped next.
@@ -413,6 +414,7 @@ pub(crate) fn apply(
 /// The VM-side ops — chat lines and Lua evaluation — before the VM ticks, so a `/cast` typed by
 /// a button is serviced this frame.
 pub(crate) fn run_vm_ops(script: Option<NonSendMut<UiScript>>, mut synth: ResMut<Synth>) {
+    let paste_chat = std::mem::take(&mut synth.paste_chat);
     let Some(mut script) = script else {
         for job in synth.lua.drain(..) {
             if let Some(tx) = job.reply {
@@ -422,6 +424,24 @@ pub(crate) fn run_vm_ops(script: Option<NonSendMut<UiScript>>, mut synth: ResMut
         synth.chat.clear();
         return;
     };
+    #[cfg(target_os = "ios")]
+    if paste_chat {
+        let focused = script.eval_plain(
+            "return (ChatFrameEditBox and ChatFrameEditBox:IsVisible()) and 1 or 0",
+        ).is_ok_and(|v| matches!(v.first(), Some(PlainValue::Num(n)) if *n == 1.0));
+        if focused {
+            if let Some(raw) = inilla_platform::device::chat_paste_text() {
+                // Use the ordinary edit-box paste path, never evaluate or send clipboard text.
+                let text: String = raw.lines().next().unwrap_or_default().chars()
+                    .filter(|c| !c.is_control()).take(255).collect();
+                if !text.is_empty() {
+                    script.paste(&text);
+                }
+            }
+        }
+    }
+    #[cfg(not(target_os = "ios"))]
+    let _ = paste_chat;
     for line in synth.chat.drain(..) {
         script.push_chat_input(line);
     }
@@ -441,6 +461,7 @@ pub(crate) fn release_all(
     mut synth: ResMut<Synth>,
 ) {
     vm.run(|script| latches.synth_release_all(script));
+    synth.paste_chat = false;
     synth.latched.clear();
     synth.taps.clear();
     synth.held.clear();
