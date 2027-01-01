@@ -279,22 +279,22 @@ fn header(
     ui.horizontal(|ui| {
         ui.heading(egui::RichText::new("iNilla").color(GOLD).strong());
         let title = match panel {
-            Panel::Setup => "Game data",
-            Panel::Launcher => "Servers & accounts",
-            Panel::Settings => "Settings",
-            Panel::Logs => "Session log",
-            Panel::Editor => "Edit HUD",
+            Panel::Setup => "Données du jeu",
+            Panel::Launcher => "Serveurs et comptes",
+            Panel::Settings => "Réglages",
+            Panel::Logs => "Journal de session",
+            Panel::Editor => "Modifier l’interface",
         };
         ui.label(egui::RichText::new(title).size(20.0));
         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
             let can_close = panel != Panel::Setup || data_ready;
-            if can_close && ui.button("× Close").clicked() {
+            if can_close && ui.button("× Fermer").clicked() {
                 overlay.panel = None;
             }
-            if panel != Panel::Settings && ui.button("⚙ Settings").clicked() {
+            if panel != Panel::Settings && ui.button("⚙ Réglages").clicked() {
                 overlay.panel = Some(Panel::Settings);
             }
-            if !in_world && panel != Panel::Launcher && data_ready && ui.button("Servers").clicked()
+            if !in_world && panel != Panel::Launcher && data_ready && ui.button("Serveurs").clicked()
             {
                 overlay.panel = Some(Panel::Launcher);
             }
@@ -333,9 +333,9 @@ pub(super) fn hint(ui: &mut egui::Ui, text: &str) {
 pub(super) fn relaunch_hint() -> &'static str {
     match inilla_platform::paths::host() {
         inilla_platform::paths::Host::LiveContainer => {
-            "Then open LiveContainer and run iNilla again (or its home-screen shortcut)."
+            "Ouvre ensuite LiveContainer et relance iNilla ou utilise son raccourci."
         }
-        _ => "Then tap the iNilla icon on the home screen.",
+        _ => "Touche ensuite l’icône iNilla sur l’écran d’accueil.",
     }
 }
 
@@ -392,5 +392,64 @@ mod tests {
             }
         }
         assert!(missing.is_empty(), "no glyph for {missing:?}");
+    }
+}
+
+// Display labels only. Keep the saved view names and binding commands stable.
+pub(super) fn fr(s: &str) -> &str {
+    match s {
+        "Battery saver" => "Économie",
+        "Balanced" => "Équilibré",
+        "High" => "Élevé",
+        "Custom" => "Personnalisé",
+        "Explore" => "Exploration",
+        "Minimal" => "Minimal",
+        "Character" => "Personnage",
+        "Bags" => "Sacs",
+        "Spellbook" => "Sorts",
+        "Quest log" => "Quêtes",
+        "Map" => "Carte",
+        "Reputation" => "Réputation",
+        "Skills" => "Compétences",
+        "Pet" => "Familier",
+        "Game menu" => "Menu du jeu",
+        "Cursor" => "Curseur",
+        "Interact" => "Interagir",
+        "Click" => "Clic",
+        "R-Click" => "Clic droit",
+        "Touch HUD" => "Interface tactile",
+        "Jump" => "Saut",
+        "Target enemy" => "Cibler un ennemi",
+        "Prev. enemy" => "Ennemi précédent",
+        "Target friend" => "Cibler un allié",
+        "Prev. friend" => "Allié précédent",
+        "Target self" => "Se cibler",
+        "Autorun" => "Course auto",
+        "Sit" => "S’asseoir",
+        "Attack" => "Attaquer",
+        "Backpack" => "Sac à dos",
+        "Reply" => "Répondre",
+        "Zoom in" => "Zoom avant",
+        "Zoom out" => "Zoom arrière",
+        "Next view" => "Vue suivante",
+        "Assist" => "Assister",
+        "Follow" => "Suivre",
+        "Sheath" => "Rengainer",
+        "Pet attack" => "Attaque du familier",
+        "Screenshot" => "Capture",
+        "Minimap" => "Minicarte",
+        "Nameplates" => "Noms",
+        "View" => "Vue",
+        "Wave" => "Saluer",
+        "main bar" => "barre principale",
+        "bottom-left bar" => "barre inférieure gauche",
+        "bottom-right bar" => "barre inférieure droite",
+        "right bar" => "barre de droite",
+        "right bar 2" => "barre de droite 2",
+        "other 1.12.1" => "autre 1.12.1",
+        "download" => "téléchargement",
+        "import" => "importation",
+        "check" => "vérification",
+        _ => s,
     }
 }
