@@ -61,7 +61,7 @@ impl ServerForm {
         }
         p.port = match self.port.trim().parse::<u16>() {
             Ok(v) if v > 0 => v,
-            _ => return Err(vec!["The port must be a number between 1 and 65535.".into()]),
+            _ => return Err(vec!["Le port doit être compris entre 1 et 65535.".into()]),
         };
         let opt = |s: &str| Some(s.trim().to_string()).filter(|s| !s.is_empty());
         p.realm_override = opt(&self.realm_override);
@@ -113,19 +113,19 @@ pub(super) fn show(
         return;
     }
     if !data.ready_at_boot {
-        ui.colored_label(egui::Color32::YELLOW, "The game data is not installed yet.");
-        if ui.button("Set up game data").clicked() {
+        ui.colored_label(egui::Color32::YELLOW, "Les données du jeu ne sont pas encore installées.");
+        if ui.button("Installer les données du jeu").clicked() {
             overlay.panel = Some(Panel::Setup);
         }
         ui.separator();
     }
     if inilla.launcher.servers.is_empty() {
-        ui.label("Add the server you play on — the address you would put in realmlist.wtf.");
+        ui.label("Ajoute ton serveur avec l’adresse utilisée dans realmlist.wtf.");
         hint(
             ui,
-            "Any 1.12.1 core works (vmangos, cMaNGOS). The server must have Warden turned off.",
+            "Compatible avec les serveurs 1.12.1 (vmangos, cMaNGOS) où Warden est désactivé.",
         );
-        if ui.button("+ Add server").clicked() {
+        if ui.button("+ Ajouter un serveur").clicked() {
             overlay.server_form = Some(ServerForm::new());
         }
         return;
@@ -141,14 +141,14 @@ pub(super) fn show(
     ui.columns(2, |cols| {
         // ── servers ──
         let ui = &mut cols[0];
-        ui.label(egui::RichText::new("Servers").strong());
+        ui.label(egui::RichText::new("Serveurs").strong());
         egui::ScrollArea::vertical()
             .id_salt("servers")
             .max_height(ui.available_height() - 60.0)
             .show(ui, |ui| {
                 for s in inilla.launcher.servers.clone() {
                     let is_sel = selected.as_deref() == Some(s.id.as_str());
-                    let badge = if s.is_local() { "LAN" } else { "Internet" };
+                    let badge = if s.is_local() { "Réseau local" } else { "Internet" };
                     let text = format!("{}   {}  ·  {}", s.name, s.realmlist(), badge);
                     if ui
                         .add_sized(
@@ -164,14 +164,14 @@ pub(super) fn show(
                 }
             });
         ui.horizontal(|ui| {
-            if ui.button("+ Add server").clicked() {
+            if ui.button("+ Ajouter un serveur").clicked() {
                 overlay.server_form = Some(ServerForm::new());
             }
             if let Some(s) = selected
                 .as_deref()
                 .and_then(|id| inilla.launcher.server(id))
             {
-                if ui.button("Edit").clicked() {
+                if ui.button("Modifier").clicked() {
                     overlay.server_form = Some(ServerForm::from(s));
                 }
             }
@@ -186,18 +186,18 @@ pub(super) fn show(
         else {
             return;
         };
-        ui.label(egui::RichText::new(format!("Accounts on {}", server.name)).strong());
+        ui.label(egui::RichText::new(format!("Comptes sur {}", server.name)).strong());
         if let Some(o) = server.realm_override.as_deref().filter(|o| !o.is_empty()) {
             hint(
                 ui,
-                &format!("World server reached at {o} (realm address override)."),
+                &format!("Adresse du monde forcée sur {o}."),
             );
         }
         let accounts: Vec<Account> = inilla.launcher.accounts_for(&server.id).cloned().collect();
         if accounts.is_empty() {
             hint(
                 ui,
-                "No accounts yet. Add the account name and password you use on this server.",
+                "Aucun compte. Ajoute les identifiants de ton compte sur ce serveur.",
             );
         }
         for a in accounts {
@@ -210,7 +210,7 @@ pub(super) fn show(
                 );
                 if ui
                     .add(
-                        egui::Button::new(egui::RichText::new("▶ Log in").color(GOLD))
+                        egui::Button::new(egui::RichText::new("▶ Connexion").color(GOLD))
                             .min_size(egui::vec2(110.0, 40.0)),
                     )
                     .clicked()
@@ -225,7 +225,7 @@ pub(super) fn show(
                         None => overlay.password_prompt = Some((a.id.clone(), String::new())),
                     }
                 }
-                if ui.button("Edit").clicked() {
+                if ui.button("Modifier").clicked() {
                     overlay.account_form = Some(AccountForm {
                         editing: Some(a.id.clone()),
                         server: server.id.clone(),
@@ -237,7 +237,7 @@ pub(super) fn show(
                 }
                 if !saved {
                     ui.label(
-                        egui::RichText::new("no saved password")
+                        egui::RichText::new("mot de passe non enregistré")
                             .small()
                             .color(egui::Color32::GRAY),
                     );
@@ -251,13 +251,13 @@ pub(super) fn show(
                         let r = ui.add(
                             egui::TextEdit::singleline(pass)
                                 .password(true)
-                                .hint_text("Password")
+                                .hint_text("Mot de passe")
                                 .desired_width(200.0),
                         );
                         if r.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)) {
                             go = true;
                         }
-                        if ui.button("Log in").clicked() {
+                        if ui.button("Connexion").clicked() {
                             go = true;
                         }
                     });
@@ -275,7 +275,7 @@ pub(super) fn show(
         }
         ui.add_space(8.0);
         ui.horizontal(|ui| {
-            if ui.button("+ Add account").clicked() {
+            if ui.button("+ Ajouter un compte").clicked() {
                 overlay.account_form = Some(AccountForm {
                     server: server.id.clone(),
                     remember: true,
@@ -283,8 +283,8 @@ pub(super) fn show(
                 });
             }
             if ui
-                .button("Type it in myself")
-                .on_hover_text("Close this and use the login screen")
+                .button("Saisie manuelle")
+                .on_hover_text("Fermer et utiliser l’écran de connexion")
                 .clicked()
             {
                 overlay.panel = None;
@@ -301,46 +301,44 @@ pub(super) fn show(
 fn server_form(ui: &mut egui::Ui, f: &mut ServerForm, inilla: &mut Inilla) -> bool {
     let mut done = false;
     egui::ScrollArea::vertical().show(ui, |ui| {
-        ui.label(egui::RichText::new(if f.editing.is_some() { "Edit server" } else { "Add server" }).strong());
-        row(ui, "Name", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut f.name).hint_text("My vmangos").desired_width(320.0));
+        ui.label(egui::RichText::new(if f.editing.is_some() { "Modifier le serveur" } else { "Ajouter un serveur" }).strong());
+        row(ui, "Nom", |ui| {
+            ui.add(egui::TextEdit::singleline(&mut f.name).hint_text("Mon serveur vmangos").desired_width(320.0));
         });
-        row(ui, "Address (realmlist)", |ui| {
-            ui.add(egui::TextEdit::singleline(&mut f.host).hint_text("192.168.1.10 or wow.example.com").desired_width(320.0));
+        row(ui, "Adresse (realmlist)", |ui| {
+            ui.add(egui::TextEdit::singleline(&mut f.host).hint_text("192.168.1.10 ou wow.example.com").desired_width(320.0));
         });
         let private = is_private_host(&f.host);
         if !f.host.trim().is_empty() {
             hint(
                 ui,
                 if private {
-                    "A local-network address: reachable at home. Add a public address below to play from outside."
+                    "Adresse locale, accessible chez toi. Ajoute une adresse publique pour jouer ailleurs."
                 } else {
-                    "A public address: reachable from anywhere."
+                    "Adresse publique, accessible depuis l’extérieur."
                 },
             );
         }
-        row(ui, "Auth port", |ui| {
+        row(ui, "Port de connexion", |ui| {
             ui.add(egui::TextEdit::singleline(&mut f.port).desired_width(90.0));
         });
-        row(ui, "Server software", |ui| {
+        row(ui, "Type de serveur", |ui| {
             for c in [Core::Vmangos, Core::Cmangos, Core::Other] {
-                ui.radio_value(&mut f.core, c, c.label());
+                ui.radio_value(&mut f.core, c, super::fr(c.label()));
             }
         });
-        ui.collapsing("Advanced", |ui| {
-            row(ui, "World server host", |ui| {
-                ui.add(egui::TextEdit::singleline(&mut f.realm_override).hint_text("leave empty to use the realm list's").desired_width(320.0));
+        ui.collapsing("Options avancées", |ui| {
+            row(ui, "Adresse du monde", |ui| {
+                ui.add(egui::TextEdit::singleline(&mut f.realm_override).hint_text("vide pour utiliser la liste des royaumes").desired_width(320.0));
             });
             hint(
                 ui,
-                "Use when the realm list hands out an address this phone cannot reach (a LAN IP \
-                 while you are outside, or a public IP inside a network without hairpin NAT). \
-                 host or host:port.",
+                "Si le téléphone ne peut pas joindre l’adresse fournie par le royaume, indique un hôte ou un hôte avec son port (hôte:port).",
             );
-            row(ui, "Realm", |ui| {
-                ui.add(egui::TextEdit::singleline(&mut f.realm_name).hint_text("pick automatically after login").desired_width(320.0));
+            row(ui, "Royaume", |ui| {
+                ui.add(egui::TextEdit::singleline(&mut f.realm_name).hint_text("choix automatique après connexion").desired_width(320.0));
             });
-            row(ui, "Game data URL", |ui| {
+            row(ui, "URL des données", |ui| {
                 ui.add(egui::TextEdit::singleline(&mut f.data_url).hint_text("https://…/data/ (inilla-datahost)").desired_width(320.0));
             });
             row(ui, "Notes", |ui| {
@@ -351,7 +349,7 @@ fn server_form(ui: &mut egui::Ui, f: &mut ServerForm, inilla: &mut Inilla) -> bo
             ui.colored_label(egui::Color32::LIGHT_RED, e);
         }
         ui.horizontal(|ui| {
-            if ui.add(egui::Button::new(egui::RichText::new("Save").color(GOLD)).min_size(egui::vec2(100.0, 40.0))).clicked() {
+            if ui.add(egui::Button::new(egui::RichText::new("Enregistrer").color(GOLD)).min_size(egui::vec2(100.0, 40.0))).clicked() {
                 match f.build() {
                     Ok(p) => {
                         if let Some(existing) = f.editing.as_deref().and_then(|id| inilla.launcher.server_mut(id)) {
@@ -365,12 +363,12 @@ fn server_form(ui: &mut egui::Ui, f: &mut ServerForm, inilla: &mut Inilla) -> bo
                     Err(errs) => f.errors = errs,
                 }
             }
-            if ui.button("Cancel").clicked() {
+            if ui.button("Annuler").clicked() {
                 done = true;
             }
             if let Some(id) = f.editing.clone() {
                 ui.add_space(24.0);
-                if ui.button(egui::RichText::new("Delete server").color(egui::Color32::LIGHT_RED)).clicked() {
+                if ui.button(egui::RichText::new("Supprimer le serveur").color(egui::Color32::LIGHT_RED)).clicked() {
                     for account in inilla.launcher.remove_server(&id) {
                         inilla_platform::keychain::delete(&format!("account:{account}"));
                     }
@@ -391,42 +389,41 @@ fn account_form(
     let mut done = false;
     ui.label(
         egui::RichText::new(if f.editing.is_some() {
-            "Edit account"
+            "Modifier le compte"
         } else {
-            "Add account"
+            "Ajouter un compte"
         })
         .strong(),
     );
-    row(ui, "Account name", |ui| {
+    row(ui, "Nom du compte", |ui| {
         ui.add(egui::TextEdit::singleline(&mut f.username).desired_width(260.0));
     });
-    row(ui, "Password", |ui| {
+    row(ui, "Mot de passe", |ui| {
         ui.add(
             egui::TextEdit::singleline(&mut f.password)
                 .password(true)
-                .hint_text(if f.editing.is_some() { "unchanged" } else { "" })
+                .hint_text(if f.editing.is_some() { "inchangé" } else { "" })
                 .desired_width(260.0),
         );
     });
     ui.checkbox(
         &mut f.remember,
-        "Remember the password (kept in the iOS Keychain)",
+        "Mémoriser le mot de passe dans le trousseau iOS",
     );
     ui.add_enabled(
         f.remember,
-        egui::Checkbox::new(&mut f.auto_login, "Log in automatically when iNilla starts"),
+        egui::Checkbox::new(&mut f.auto_login, "Connexion automatique au démarrage"),
     );
     hint(
         ui,
-        "iNilla cannot create accounts: 1.12 has no in-game sign-up. Register on your server's \
-         website or with `account create` on its console, then add the account here.",
+        "Crée ton compte sur le site du serveur ou via sa console avec la commande account create. Ajoute-le ici ensuite.",
     );
     ui.horizontal(|ui| {
         let can_save = !f.username.trim().is_empty();
         if ui
             .add_enabled(
                 can_save,
-                egui::Button::new(egui::RichText::new("Save").color(GOLD))
+                egui::Button::new(egui::RichText::new("Enregistrer").color(GOLD))
                     .min_size(egui::vec2(100.0, 40.0)),
             )
             .clicked()
@@ -463,13 +460,13 @@ fn account_form(
             f.password.clear();
             done = true;
         }
-        if ui.button("Cancel").clicked() {
+        if ui.button("Annuler").clicked() {
             done = true;
         }
         if let Some(id) = f.editing.clone() {
             ui.add_space(24.0);
             if ui
-                .button(egui::RichText::new("Delete account").color(egui::Color32::LIGHT_RED))
+                .button(egui::RichText::new("Supprimer le compte").color(egui::Color32::LIGHT_RED))
                 .clicked()
             {
                 inilla_platform::keychain::delete(&format!("account:{id}"));
@@ -481,7 +478,7 @@ fn account_form(
     done
 }
 
-const NOT_SAVED: &str = "Password not saved: the Keychain refused it";
+const NOT_SAVED: &str = "Le trousseau iOS a refusé d’enregistrer le mot de passe.";
 
 /// Save a password in the Keychain. A LiveContainer set up without keychain access groups
 /// refuses; the account then asks for the password at every login, and the caller says so.
