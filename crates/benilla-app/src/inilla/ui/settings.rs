@@ -25,12 +25,12 @@ pub(super) fn show(
 ) {
     ui.horizontal_wrapped(|ui| {
         for (tab, label) in [
-            (SettingsTab::General, "General"),
-            (SettingsTab::Touch, "Touch"),
-            (SettingsTab::Controller, "Controller"),
+            (SettingsTab::General, "Général"),
+            (SettingsTab::Touch, "Tactile"),
+            (SettingsTab::Controller, "Manette"),
             (SettingsTab::Audio, "Audio"),
-            (SettingsTab::Debug, "Debug"),
-            (SettingsTab::About, "About"),
+            (SettingsTab::Debug, "Diagnostic"),
+            (SettingsTab::About, "À propos"),
         ] {
             if ui
                 .add(egui::Button::selectable(
@@ -56,23 +56,23 @@ pub(super) fn show(
 
 fn general(ui: &mut egui::Ui, k: &mut Inilla) {
     let s = &mut k.settings;
-    row(ui, "Graphics", |ui| {
+    row(ui, "Graphismes", |ui| {
         for q in Quality::ALL {
-            ui.radio_value(&mut s.quality, q, q.label());
+            ui.radio_value(&mut s.quality, q, super::fr(q.label()));
         }
     });
-    hint(ui, "Battery saver caps at 30 fps with a short view; High runs at the display's full rate. Custom leaves the stock video options alone.");
-    row(ui, "Render resolution", |ui| {
+    hint(ui, "Le mode Économie limite le jeu à 30 images/s et réduit la distance de vue. Élevé utilise la fréquence de l’écran. Personnalisé conserve les réglages vidéo du jeu.");
+    row(ui, "Résolution 3D", |ui| {
         ui.add(
             egui::Slider::new(&mut s.render_scale, 0.5..=1.0)
                 .step_by(0.05)
                 .custom_formatter(|v, _| format!("{:.0} %", v * 100.0)),
         );
     });
-    hint(ui, "The 3D world renders at this fraction of the screen; the interface stays sharp. 80 % is a good phone default.");
+    hint(ui, "La résolution du monde en 3D change sans réduire la netteté de l’interface. Essaie 80 % sur iPhone.");
     let mut auto = s.ui_scale == 0.0;
-    row(ui, "Interface size", |ui| {
-        if ui.checkbox(&mut auto, "Automatic").changed() {
+    row(ui, "Taille de l’interface", |ui| {
+        if ui.checkbox(&mut auto, "Automatique").changed() {
             s.ui_scale = if auto { 0.0 } else { 1.25 };
         }
         if !auto {
@@ -81,7 +81,7 @@ fn general(ui: &mut egui::Ui, k: &mut Inilla) {
     });
     hint(
         ui,
-        "Automatic is 1.25 on a phone: action buttons near fingertip size, and quest and vendor windows still clear of the action bars.",
+        "Sur téléphone, le réglage automatique utilise une échelle de 1,25 pour garder les boutons accessibles sans masquer les fenêtres.",
     );
     #[cfg(target_os = "ios")]
     if let Some(home) = std::env::var_os("BENILLA_HOME") {
@@ -91,7 +91,7 @@ fn general(ui: &mut egui::Ui, k: &mut Inilla) {
             .unwrap_or_else(|| std::fs::read_to_string(&path).unwrap_or_default());
         ui.horizontal(|ui| {
             ui.label("Langue");
-            for (tag, label) in [("", "Auto"), ("frFR", "Français"), ("enUS", "English")] {
+            for (tag, label) in [("", "Auto"), ("frFR", "Français"), ("enUS", "Anglais")] {
                 if ui.selectable_label(current == tag, label).clicked() {
                     current = match std::fs::write(&path, tag) {
                         Ok(()) => tag.to_owned(),
@@ -106,86 +106,86 @@ fn general(ui: &mut egui::Ui, k: &mut Inilla) {
         ui.data_mut(|d| d.insert_temp(id, current));
         hint(ui, "Relance iNilla. Les textes en français nécessitent les données frFR.");
     }
-    ui.checkbox(&mut s.keep_screen_on, "Keep the screen on while playing");
+    ui.checkbox(&mut s.keep_screen_on, "Garder l’écran allumé en jeu");
     ui.checkbox(
         &mut s.auto_keyboard,
         "Clavier automatique en jeu",
     );
-    ui.checkbox(&mut s.haptics, "Haptic feedback");
+    ui.checkbox(&mut s.haptics, "Retour haptique");
     ui.checkbox(
         &mut s.compact_stock_ui,
-        "Compact stock interface (hide the action bar's gryphons)",
+        "Interface compacte (masquer les griffons)",
     );
     ui.checkbox(
         &mut s.island_margin,
-        "Keep windows clear of the Dynamic Island",
+        "Éviter la Dynamic Island",
     );
-    hint(ui, "Game windows stop where the Dynamic Island (or the notch) begins, on whichever side it is; the world still fills the screen, and the menu buttons sit beside the island.");
+    hint(ui, "Les fenêtres et les boutons restent à l’écart de l’encoche. Le monde continue de remplir l’écran.");
 }
 
 fn touch(ui: &mut egui::Ui, overlay: &mut Overlay, k: &mut Inilla) {
     let l = &mut k.layout;
-    ui.checkbox(&mut l.enabled, "Show the touch controls");
+    ui.checkbox(&mut l.enabled, "Afficher les commandes tactiles");
     ui.checkbox(
         &mut k.settings.hide_touch_with_controller,
-        "Hide them while a controller is in use",
+        "Masquer les commandes quand la manette est utilisée",
     );
-    row(ui, "Size", |ui| {
+    row(ui, "Taille", |ui| {
         ui.add(egui::Slider::new(&mut l.hud_scale, 0.6..=1.6).step_by(0.05));
     });
-    row(ui, "Opacity", |ui| {
+    row(ui, "Opacité", |ui| {
         ui.add(egui::Slider::new(&mut l.opacity, 0.15..=1.0).step_by(0.05));
     });
-    row(ui, "View", |ui| {
+    row(ui, "Vue", |ui| {
         let views = l.views.clone();
         for v in views {
-            ui.radio_value(&mut l.active_view, v.clone(), v);
+            ui.radio_value(&mut l.active_view, v.clone(), super::fr(&v));
         }
     });
-    hint(ui, "Views swap the buttons around the jump button: Combat shows action slots, Explore travel verbs, Social chat verbs, Minimal only the essentials. The view button (its icon shows the view) cycles them in play.");
+    hint(ui, "Combat affiche les actions, Exploration les déplacements, Social les interactions et Minimal les commandes essentielles. Le bouton de vue permet de changer de mode en jeu.");
     ui.horizontal(|ui| {
         if ui
             .add(
-                egui::Button::new(egui::RichText::new("Edit layout…").color(GOLD))
+                egui::Button::new(egui::RichText::new("Modifier la disposition…").color(GOLD))
                     .min_size(egui::vec2(160.0, 44.0)),
             )
             .clicked()
         {
             overlay.panel = Some(Panel::Editor);
         }
-        if ui.button("Reset layout").clicked() {
+        if ui.button("Réinitialiser la disposition").clicked() {
             let enabled = l.enabled;
             *l = default_layout();
             l.enabled = enabled;
         }
     });
     ui.separator();
-    ui.label(egui::RichText::new("Feel").strong());
+    ui.label(egui::RichText::new("Gestes").strong());
     let f = &mut l.feel;
-    row(ui, "Look sensitivity", |ui| {
+    row(ui, "Sensibilité de la caméra", |ui| {
         ui.add(egui::Slider::new(&mut f.look_sensitivity, 0.3..=4.0).step_by(0.1));
     });
-    ui.checkbox(&mut f.invert_y, "Invert look up/down");
+    ui.checkbox(&mut f.invert_y, "Inverser l’axe vertical");
     ui.checkbox(
         &mut f.drag_turns_character,
-        "Dragging turns the character with the camera",
+        "Faire pivoter le personnage avec la caméra",
     );
-    row(ui, "Long press (right click)", |ui| {
+    row(ui, "Appui long (clic droit)", |ui| {
         ui.add(egui::Slider::new(&mut f.long_press_ms, 250..=900).suffix(" ms"));
     });
-    row(ui, "Double tap window", |ui| {
+    row(ui, "Délai du double toucher", |ui| {
         ui.add(egui::Slider::new(&mut f.double_tap_ms, 150..=500).suffix(" ms"));
     });
-    row(ui, "Stick size", |ui| {
+    row(ui, "Taille du joystick", |ui| {
         ui.add(egui::Slider::new(&mut f.stick_radius, 36.0..=90.0).suffix(" pt"));
     });
-    row(ui, "Left stick sideways", |ui| {
-        ui.radio_value(&mut f.stick_steers, false, "Strafe");
-        ui.radio_value(&mut f.stick_steers, true, "Steer");
+    row(ui, "Joystick gauche", |ui| {
+        ui.radio_value(&mut f.stick_steers, false, "Pas de côté");
+        ui.radio_value(&mut f.stick_steers, true, "Pivoter");
     });
-    hint(ui, "Steer turns the character and the camera with it, like the A and D keys; strafe side-steps, like Q and E. Forward and back walk either way.");
-    hint(ui, "Hold jump for the hub: slide to a view on the inner arc or a window on the outer one and let go. Hold any other button to see what it does; letting go then does nothing.");
-    hint(ui, "On the world: tap = select, double tap or long press = interact/attack, drag = look, pinch = zoom. On a window: tap = click, long press = right click, drag = move items, two fingers = scroll.");
+    hint(ui, "Pivoter tourne le personnage et la caméra. Pas de côté déplace le personnage latéralement. Les déplacements avant et arrière restent identiques.");
+    hint(ui, "Maintiens Saut, puis glisse vers une vue sur l’arc intérieur ou une fenêtre sur l’arc extérieur et relâche. Maintiens un autre bouton pour afficher son rôle.");
+    hint(ui, "En jeu, touche pour sélectionner, touche deux fois ou maintiens pour interagir ou attaquer. Glisse pour regarder et pince pour zoomer. Dans une fenêtre, maintiens pour un clic droit, glisse pour déplacer un objet et défile à deux doigts.");
 }
 
 /// Every binding a controller button can take, for the picker.
@@ -205,58 +205,56 @@ fn choices() -> Vec<PadBinding> {
 fn controller(ui: &mut egui::Ui, k: &mut Inilla, pad: &PadHud) {
     match &pad.name {
         Some(n) => ui.label(
-            egui::RichText::new(format!("Connected: {n}")).color(egui::Color32::LIGHT_GREEN),
+            egui::RichText::new(format!("Manette connectée : {n}")).color(egui::Color32::LIGHT_GREEN),
         ),
         None => ui.label(
-            "No controller connected. Pair one in iOS Settings → Bluetooth, or attach a Backbone.",
+            "Aucune manette. Connecte-la dans Réglages → Bluetooth ou branche une Backbone.",
         ),
     };
     let p = &mut k.pad;
-    row(ui, "Stick deadzone", |ui| {
+    row(ui, "Zone morte", |ui| {
         ui.add(egui::Slider::new(&mut p.stick_deadzone, 0.05..=0.4).step_by(0.01));
     });
-    row(ui, "Trigger threshold", |ui| {
+    row(ui, "Seuil des gâchettes", |ui| {
         ui.add(egui::Slider::new(&mut p.trigger_threshold, 0.1..=0.9).step_by(0.05));
     });
-    row(ui, "Turn speed", |ui| {
+    row(ui, "Vitesse de rotation", |ui| {
         ui.add(egui::Slider::new(&mut p.look_yaw_speed, 60.0..=480.0).suffix(" °/s"));
     });
-    row(ui, "Look up/down speed", |ui| {
+    row(ui, "Vitesse verticale", |ui| {
         ui.add(egui::Slider::new(&mut p.look_pitch_speed, 30.0..=300.0).suffix(" °/s"));
     });
-    row(ui, "Response curve", |ui| {
+    row(ui, "Courbe de réponse", |ui| {
         ui.add(egui::Slider::new(&mut p.look_curve, 1.0..=3.0).step_by(0.1));
     });
-    ui.checkbox(&mut p.invert_y, "Invert look up/down");
+    ui.checkbox(&mut p.invert_y, "Inverser l’axe vertical");
     ui.checkbox(
         &mut k.settings.controller_hotkeys,
-        "Show controller buttons on the action bars",
+        "Afficher les touches sur les barres d’action",
     );
     ui.checkbox(
         &mut k.settings.controller_bar,
-        "Show the controller bar at the bottom of the screen",
+        "Afficher la barre de manette en bas",
     );
     hint(
         ui,
-        "Each action button shows what presses it (X, LT A, RT ↑) while the controller is in use, \
-         and holding a trigger lights up the buttons it switches to. LT uses the bottom-left bar, \
-         RT the bottom-right, LT+RT the right bar.",
+        "Chaque bouton affiche sa combinaison. Maintiens une gâchette pour éclairer la barre correspondante. LT active celle en bas à gauche, RT celle en bas à droite et LT+RT celle de droite.",
     );
     let p = &mut k.pad;
-    row(ui, "Cursor speed", |ui| {
+    row(ui, "Vitesse du curseur", |ui| {
         ui.add(egui::Slider::new(&mut p.cursor_speed, 300.0..=2000.0).suffix(" pt/s"));
     });
     ui.checkbox(
         &mut p.swap_confirm,
-        "Confirm with B / cancel with A (Nintendo layout)",
+        "Valider avec B et annuler avec A (Nintendo)",
     );
     ui.checkbox(
         &mut p.auto_cursor,
-        "Cursor mode opens with loot, vendor and quest windows",
+        "Activer le curseur pour le butin, les marchands et les quêtes",
     );
     ui.separator();
-    ui.label(egui::RichText::new("Mapping").strong());
-    hint(ui, "Hold LT, RT or both to switch the face buttons and d-pad to another layer — 32 bindings without leaving the sticks. By default LT is the bottom-left action bar, RT the bottom-right, LT+RT the right bar: drag spells onto those bars as on desktop.");
+    ui.label(egui::RichText::new("Affectation des touches").strong());
+    hint(ui, "Maintiens LT, RT ou les deux pour changer de barre et accéder à 32 raccourcis. LT active la barre en bas à gauche, RT celle en bas à droite et LT+RT celle de droite. Glisse tes sorts sur ces barres.");
     let all = choices();
     let glyphs = pad.glyphs;
     egui::Grid::new("pad-map")
@@ -294,12 +292,12 @@ fn controller(ui: &mut egui::Ui, k: &mut Inilla, pad: &PadHud) {
                         l.label(),
                         b.glyph(Default::default()),
                     ))
-                    .selected_text(current.label())
+                    .selected_text(super::fr(&current.label()).to_owned())
                     .width(140.0)
                     .height(360.0)
                     .show_ui(ui, |ui| {
                         for c in &all {
-                            ui.selectable_value(&mut pick, c.clone(), c.label());
+                            ui.selectable_value(&mut pick, c.clone(), super::fr(&c.label()).to_owned());
                         }
                     });
                     if pick != current {
@@ -309,7 +307,7 @@ fn controller(ui: &mut egui::Ui, k: &mut Inilla, pad: &PadHud) {
                 ui.end_row();
             }
         });
-    if ui.button("Reset controller settings").clicked() {
+    if ui.button("Réinitialiser la manette").clicked() {
         *p = PadProfile::default();
     }
 }
@@ -318,22 +316,22 @@ fn audio(ui: &mut egui::Ui, k: &mut Inilla) {
     let s = &mut k.settings;
     ui.checkbox(
         &mut s.mix_with_other_audio,
-        "Let music and podcasts from other apps keep playing",
+        "Continuer la lecture audio des autres applications",
     );
     ui.checkbox(
         &mut s.ignore_silent_switch,
-        "Play sound even when the silent switch is on",
+        "Jouer les sons même en mode silencieux",
     );
     hint(
         ui,
-        "Volumes, music and ambience are in the stock Sound Options (Game menu → Sound & Voice).",
+        "Règle les volumes, la musique et l’ambiance dans les options audio du jeu.",
     );
 }
 
 fn debug(ui: &mut egui::Ui, overlay: &mut Overlay, k: &mut Inilla) {
     let d = &mut k.settings.debug;
     let was = d.remote_console;
-    ui.checkbox(&mut d.remote_console, "Remote console on the local network");
+    ui.checkbox(&mut d.remote_console, "Console à distance sur le réseau local");
     if d.remote_console && !was && d.console_token.is_empty() {
         d.console_token = crate::inilla::console::new_token();
     }
@@ -346,36 +344,36 @@ fn debug(ui: &mut egui::Ui, overlay: &mut Overlay, k: &mut Inilla) {
                     .color(GOLD),
             );
         }
-        hint(ui, "Open that address in a browser on a computer on the same Wi-Fi: the live log, Lua, game commands, screenshots and the benilla-config files. Anyone with the address can drive the game — turn it off when you are done.");
+        hint(ui, "Ouvre cette adresse sur un ordinateur connecté au même Wi-Fi pour accéder aux journaux, à Lua, aux commandes, aux captures et à benilla-config. Toute personne ayant cette adresse peut contrôler le jeu. Désactive la console après usage.");
         ui.horizontal(|ui| {
-            if ui.button("Copy address").clicked() {
+            if ui.button("Copier l’adresse").clicked() {
                 if let Some(ip) = crate::inilla::console::local_addresses().first() {
                     inilla_platform::pasteboard::set(&format!(
                         "http://{ip}:{port}/?token={}",
                         d.console_token
                     ));
-                    overlay.toast("Console address copied");
+                    overlay.toast("Adresse copiée");
                 }
             }
-            if ui.button("New token").clicked() {
+            if ui.button("Nouveau jeton").clicked() {
                 d.console_token = crate::inilla::console::new_token();
             }
         });
     }
     ui.checkbox(
         &mut d.log_to_file,
-        "Write a session log (Files → iNilla → benilla-config → Diagnostics)",
+        "Enregistrer la session (Fichiers → iNilla → benilla-config → Diagnostics)",
     );
-    ui.checkbox(&mut d.perf_overlay, "Show frame rate, memory and heat");
-    ui.checkbox(&mut d.show_touch_zones, "Show touch zones");
+    ui.checkbox(&mut d.perf_overlay, "Afficher les images/s, la mémoire et la chauffe");
+    ui.checkbox(&mut d.show_touch_zones, "Afficher les zones tactiles");
     ui.horizontal(|ui| {
         if ui
-            .add(egui::Button::new("View session log").min_size(egui::vec2(180.0, 44.0)))
+            .add(egui::Button::new("Voir le journal de session").min_size(egui::vec2(180.0, 44.0)))
             .clicked()
         {
             overlay.panel = Some(Panel::Logs);
         }
-        if ui.button("Game data…").clicked() {
+        if ui.button("Données du jeu…").clicked() {
             overlay.panel = Some(Panel::Setup);
         }
     });
@@ -383,28 +381,28 @@ fn debug(ui: &mut egui::Ui, overlay: &mut Overlay, k: &mut Inilla) {
 
 fn about(ui: &mut egui::Ui, k: &mut Inilla, data: &DataState, build: &BuildId) {
     ui.label(
-        egui::RichText::new("iNilla — benilla for iPhone")
+        egui::RichText::new("iNilla — benilla pour iPhone")
             .strong()
             .color(GOLD),
     );
     ui.label(format!(
-        "Build {} ({}, {})",
+        "Version {} ({}, {})",
         build.short, build.date, build.profile
     ));
     ui.label(inilla_platform::device::describe());
     ui.label(format!(
-        "Game data: {} archives, {:.1} GB{}",
+        "Données : {} archives, {:.1} Go{}",
         data.status.present.len(),
         data.status.total_bytes() as f64 / 1e9,
         data.dir
             .as_ref()
-            .map(|d| format!(" in {}", d.display()))
+            .map(|d| format!(" dans {}", d.display()))
             .unwrap_or_default()
     ));
-    hint(ui, "benilla is a from-scratch World of Warcraft 1.12.1 client in Rust (github.com/samwhosung/benilla); iNilla is its iOS port. Neither ships Blizzard content, nor is affiliated with Blizzard Entertainment.");
+    hint(ui, "iNilla est la version iOS de benilla, un client indépendant de World of Warcraft 1.12.1 écrit en Rust (github.com/samwhosung/benilla). Aucun contenu de Blizzard n’est fourni. Projet sans affiliation avec Blizzard Entertainment.");
     ui.add_space(12.0);
     if ui
-        .button(egui::RichText::new("Reset all iNilla settings").color(egui::Color32::LIGHT_RED))
+        .button(egui::RichText::new("Réinitialiser tous les réglages iNilla").color(egui::Color32::LIGHT_RED))
         .clicked()
     {
         k.settings = Default::default();
