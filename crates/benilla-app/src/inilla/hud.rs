@@ -274,10 +274,25 @@ fn draw(
             )
             .show(&ctx, |ui| {
                 ui.horizontal(|ui| {
+                    #[cfg(target_os = "ios")]
+                    {
+                        let names = crate::ui_script::glue_mgr::ios_realms();
+                        if !names.is_empty() {
+                            ui.menu_button(egui::RichText::new("Royaumes").size(17.0), |ui| {
+                                for name in names {
+                                    if ui.add_sized([160.0, 44.0], egui::Button::new(name.as_str())).clicked() {
+                                        keyboard.0 = false;
+                                        crate::ui_script::glue_mgr::ios_choose(name);
+                                        ui.close();
+                                    }
+                                }
+                            });
+                        }
+                    }
                     let kb = if keyboard.0 {
-                        "⌨ Hide keyboard"
+                        "Masquer"
                     } else {
-                        "⌨ Keyboard"
+                        "Clavier"
                     };
                     if ui
                         .add(
@@ -295,6 +310,7 @@ fn draw(
                         )
                         .clicked()
                     {
+                        keyboard.0 = false;
                         overlay.open_launcher();
                     }
                 });
