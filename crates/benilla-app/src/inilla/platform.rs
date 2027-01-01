@@ -46,6 +46,9 @@ pub(crate) struct KeyboardRequest(pub(crate) bool);
 /// Bevy's input systems, so the text law sees an ordinary key.
 #[derive(Resource, Default)]
 pub(crate) struct SyntheticKeys {
+    pub(crate) shift_once: bool,
+    shift_down: bool,
+    shift_start: Option<Instant>,
     queued: Vec<KeyCode>,
     down: Vec<KeyCode>,
 }
@@ -192,23 +195,46 @@ fn return_key_is_enter(
 }
 
 fn synthetic_keys(
+    client: Res<State<ClientState>>,
+    mut mouse: MessageReader<bevy::input::mouse::MouseButtonInput>,
     mut keys: ResMut<SyntheticKeys>,
     mut out: ResMut<Messages<KeyboardInput>>,
     // The window-event stream the frame's input records are read from.
     mut stream: ResMut<Messages<WindowEvent>>,
     windows: Query<Entity, With<PrimaryWindow>>,
 ) {
-    if keys.queued.is_empty() && keys.down.is_empty() {
+    let clicked = mouse.read().any(|e| e.state == bevy::input::ButtonState::Released);
+    if *client.get() != ClientState::InWorld || (keys.shift_down && (clicked ||
+        keys.shift_start.is_some_and(|t| t.elapsed() >= Duration::from_secs(15)))) {
+        keys.shift_once = false;
+    }
+    if keys.queued.is_empty() && keys.down.is_empty() && keys.shift_once == keys.shift_down {
         return;
     }
     let Ok(window) = windows.single() else {
         return;
     };
     let logical = |k: KeyCode| match k {
+        KeyCode::ShiftRight => Key::Shift,
         KeyCode::Enter => Key::Enter,
         KeyCode::Escape => Key::Escape,
         _ => Key::Unidentified(bevy::input::keyboard::NativeKey::Unidentified),
     };
+    if keys.shift_once != keys.shift_down {
+        keys.shift_down = keys.shift_once;
+        keys.shift_start = keys.shift_down.then(Instant::now);
+        let ev = KeyboardInput {
+            key_code: KeyCode::ShiftRight,
+            logical_key: Key::Shift,
+            state: if keys.shift_down { bevy::input::ButtonState::Pressed }
+                   else { bevy::input::ButtonState::Released },
+            text: None,
+            repeat: false,
+            window,
+        };
+        out.write(ev.clone());
+        stream.write(WindowEvent::KeyboardInput(ev));
+    }
     for key in std::mem::take(&mut keys.down) {
         let ev = KeyboardInput {
             key_code: key,
