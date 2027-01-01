@@ -114,9 +114,8 @@ impl Plugin for InillaPlugin {
         .configure_sets(PreUpdate, InputProducers.before(bevy::input::InputSystems))
         .add_systems(
             Update,
-            synth::run_vm_ops
-                .after(benilla_world::schedule::WorldStage::Net)
-                .before(crate::ui_script::UiInput),
+            // UI input precedes Net. Waiting for Net here would close a cycle.
+            synth::run_vm_ops.before(crate::ui_script::UiInput),
         )
         .add_systems(
             Update,
