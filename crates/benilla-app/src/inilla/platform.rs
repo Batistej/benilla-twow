@@ -301,6 +301,7 @@ fn audio_session(state: Res<Inilla>, mut last: Local<Option<(bool, bool)>>) {
 
 /// Show the keyboard while a text box has focus (chat, the stock popups) or a HUD button asked.
 fn keyboard_policy(
+    client: Res<State<ClientState>>,
     state: Res<Inilla>,
     capture: Res<UiKeyboardCapture>,
     request: Res<KeyboardRequest>,
@@ -310,7 +311,8 @@ fn keyboard_policy(
     if !super::touch_device() {
         return;
     }
-    let want = request.0 || (state.settings.auto_keyboard && capture.typing);
+    let auto = !cfg!(target_os = "ios") || *client.get() == ClientState::InWorld;
+    let want = request.0 || (auto && state.settings.auto_keyboard && capture.typing);
     if want == *last {
         return;
     }
