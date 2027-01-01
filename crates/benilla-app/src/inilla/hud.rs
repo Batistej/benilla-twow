@@ -75,7 +75,7 @@ fn draw(
     windows: Query<&Window, With<PrimaryWindow>>,
     time: Res<Time<Real>>,
     chat: Res<ChatLine>,
-    mut keys: ResMut<SyntheticKeys>,
+    (mut keys, mut synth): (ResMut<SyntheticKeys>, ResMut<super::synth::Synth>),
     tooltip: Res<HudTooltip>,
     mut fps: Local<f32>,
 ) -> Result {
@@ -319,9 +319,38 @@ fn draw(
         keyboard.0 = false;
     }
 
+    if in_world && super::touch_device() && !chat.typing && !overlay.blocks_game()
+        && touch.frame.radial.is_none() && touch.frame.hub.is_none() {
+        egui::Area::new(egui::Id::new("inilla-quick-actions"))
+            .anchor(egui::Align2::CENTER_TOP, egui::vec2(0.0, safe.0[0] + 4.0))
+            .order(egui::Order::Foreground)
+            .show(&ctx, |ui| {
+                ui.horizontal(|ui| {
+                    let key = |label: &'static str| egui::Button::new(
+                        egui::RichText::new(label).size(15.0).color(GOLD)
+                    ).fill(alpha(INK, 0.88)).min_size(egui::vec2(62.0, 38.0));
+                    if ui.add(key("Chat")).clicked() {
+                        keys.shift_once = false;
+                        let cmd = PadBinding::Command("OPENCHAT".into());
+                        synth.press(cmd.clone());
+                        synth.release(cmd);
+                    }
+                    if ui.add(key(if keys.shift_once { "Maj ✓" } else { "Maj" })).clicked() {
+                        keys.shift_once = !keys.shift_once;
+                    }
+                    if ui.add(key("Suivi")).clicked() {
+                        keys.shift_once = false;
+                        synth.lua(super::synth::LuaJob {
+                            chunk: QUEST_TOGGLE.to_owned(),
+                            reply: None,
+                        });
+                    }
+                });
+            });
+    }
     // ── the chat bar: the line being typed, above the iOS keyboard that covers the edit box ──
     if in_world && chat.typing {
-        chat_bar(&ctx, &chat, &mut keys, &screen, &safe);
+        chat_bar(&ctx, &chat, &mut keys, &screen, &safe, &mut synth);
     }
 
     // ── perf overlay ──
@@ -876,6 +905,7 @@ fn chat_bar(
     keys: &mut SyntheticKeys,
     screen: &Screen,
     safe: &SafeArea,
+    synth: &mut super::synth::Synth,
 ) {
     let width = (screen.size[0] - safe.0[1] - safe.0[3] - 24.0).clamp(240.0, 760.0);
     egui::Area::new(egui::Id::new("inilla-chat-bar"))
@@ -891,16 +921,22 @@ fn chat_bar(
                     ui.set_width(width);
                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                         let close = ui.add(
-                            egui::Button::new(egui::RichText::new("× Close").size(16.0))
-                                .min_size(egui::vec2(96.0, 40.0)),
+                            egui::Button::new(egui::RichText::new("Fermer").size(16.0))
+                                .min_size(egui::vec2(78.0, 40.0)),
                         );
                         if close.clicked() {
                             keys.tap(KeyCode::Escape);
                         }
                         let send = ui.add(
-                            egui::Button::new(egui::RichText::new("Send").size(16.0).color(GOLD))
-                                .min_size(egui::vec2(96.0, 40.0)),
+                            egui::Button::new(egui::RichText::new("Envoyer").size(16.0).color(GOLD))
+                                .min_size(egui::vec2(78.0, 40.0)),
                         );
+                        #[cfg(target_os = "ios")]
+                        if chat.chat && ui.add_sized([68.0, 40.0], egui::Button::new("Coller")).clicked() {
+                            synth.paste_chat = true;
+                        }
+                        #[cfg(not(target_os = "ios"))]
+                        let _ = synth;
                         if send.clicked() {
                             keys.tap(KeyCode::Enter);
                         }
@@ -1082,3 +1118,34 @@ fn draw_pad_bar(
         x += size + gap;
     }
 }
+
+// Only act on a visible selection. No chat command or synthetic modifier required.
+const QUEST_TOGGLE: &str = r#"
+local function note(msg)
+    if UIErrorsFrame then UIErrorsFrame:AddMessage(msg, 1, 0.82, 0.3, 1, 3) end
+end
+if not QuestLogFrame or not QuestLogFrame:IsVisible() then
+    if ToggleQuestLog then ToggleQuestLog() end
+    note("Choisis une quête puis touche Suivi.")
+    return
+end
+local i = GetQuestLogSelection()
+if not i or i < 1 then note("Choisis une quête.") return end
+local title, level, tag, heading = GetQuestLogTitle(i)
+if not title or heading then note("Choisis une quête.") return end
+if IsQuestWatched(i) then
+    RemoveQuestWatch(i)
+    note("Suivi retiré : " .. title)
+elseif GetNumQuestLeaderBoards(i) < 1 then
+    note("Aucun objectif à suivre.")
+    return
+elseif GetNumQuestWatches() >= (MAX_WATCHABLE_QUESTS or 5) then
+    note("Retire une quête du suivi avant d'en ajouter une.")
+    return
+else
+    AddQuestWatch(i)
+    if IsQuestWatched(i) then note("Suivi activé : " .. title) end
+end
+if QuestWatch_Update then QuestWatch_Update() end
+if QuestLog_Update then QuestLog_Update() end
+"#;
