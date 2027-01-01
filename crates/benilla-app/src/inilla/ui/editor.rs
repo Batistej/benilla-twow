@@ -25,7 +25,7 @@ pub(crate) struct EditorState {
     view: Option<String>,
     /// The bar sits at the bottom of the screen instead of under the top row.
     bar_at_bottom: bool,
-    /// "Reset all" was tapped once; the next tap resets.
+    /// "Tout réinitialiser" was tapped once; the next tap resets.
     confirm_reset: bool,
 }
 
@@ -120,7 +120,7 @@ pub(super) fn show(
                     painter.text(
                         rect.center(),
                         egui::Align2::CENTER_CENTER,
-                        "movement stick zone",
+                        "zone du joystick",
                         egui::FontId::proportional(14.0),
                         egui::Color32::WHITE,
                     );
@@ -134,7 +134,7 @@ pub(super) fn show(
                     painter.text(
                         rect.center(),
                         egui::Align2::CENTER_CENTER,
-                        label,
+                        super::fr(&label),
                         egui::FontId::proportional(13.0),
                         egui::Color32::WHITE,
                     );
@@ -174,12 +174,12 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
         .show(ui, |ui| {
             ui.set_width(width - 24.0);
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new("Edit HUD").strong().color(GOLD));
+                ui.label(egui::RichText::new("Modifier l’interface").strong().color(GOLD));
                 egui::ComboBox::from_id_salt("editor-view")
-                    .selected_text(format!("View: {view}"))
+                    .selected_text(format!("Vue : {}", super::fr(view)))
                     .show_ui(ui, |ui| {
                         for v in inilla.layout.views.clone() {
-                            if ui.selectable_label(v == view, &v).clicked() {
+                            if ui.selectable_label(v == view, super::fr(&v)).clicked() {
                                 overlay.editor.view = Some(v);
                             }
                         }
@@ -187,7 +187,7 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if ui
                         .add(
-                            egui::Button::new(egui::RichText::new("Done").color(GOLD))
+                            egui::Button::new(egui::RichText::new("Terminé").color(GOLD))
                                 .min_size(egui::vec2(90.0, 40.0)),
                         )
                         .clicked()
@@ -197,9 +197,9 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
                         return;
                     }
                     let reset = if overlay.editor.confirm_reset {
-                        egui::RichText::new("Tap again to reset").color(egui::Color32::LIGHT_RED)
+                        egui::RichText::new("Confirmer la réinitialisation").color(egui::Color32::LIGHT_RED)
                     } else {
-                        egui::RichText::new("Reset all")
+                        egui::RichText::new("Tout réinitialiser")
                     };
                     if ui.add(big(reset)).clicked() {
                         if overlay.editor.confirm_reset {
@@ -213,9 +213,9 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
                         }
                     }
                     let flip = if overlay.editor.bar_at_bottom {
-                        "⬆ Bar up"
+                        "⬆ Barre sup."
                     } else {
-                        "⬇ Bar down"
+                        "⬇ Barre inf."
                     };
                     if ui.add(big(flip)).clicked() {
                         overlay.editor.bar_at_bottom = !overlay.editor.bar_at_bottom;
@@ -229,7 +229,7 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
                 .filter(|i| *i < inilla.layout.elements.len())
             else {
                 ui.label(
-                    egui::RichText::new("Tap an element to change it, drag it to move it.")
+                    egui::RichText::new("Touche un élément pour le modifier ou fais-le glisser pour le déplacer.")
                         .color(egui::Color32::from_white_alpha(180)),
                 );
                 return;
@@ -246,11 +246,11 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
                         el.size = [(el.size[0] + 4.0).min(120.0), (el.size[1] + 4.0).min(120.0)];
                     }
                 }
-                ui.add(egui::Slider::new(&mut el.opacity, 0.2..=1.5).text("opacity"));
-                ui.checkbox(&mut el.visible, "shown");
+                ui.add(egui::Slider::new(&mut el.opacity, 0.2..=1.5).text("opacité"));
+                ui.checkbox(&mut el.visible, "visible");
                 let in_view = el.views.iter().any(|v| v == view);
                 let mut all = el.views.is_empty();
-                if ui.checkbox(&mut all, "all views").changed() {
+                if ui.checkbox(&mut all, "toutes les vues").changed() {
                     el.views = if all {
                         Vec::new()
                     } else {
@@ -259,7 +259,7 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
                 }
                 if !all {
                     let mut here = in_view;
-                    if ui.checkbox(&mut here, format!("in {view}")).changed() {
+                    if ui.checkbox(&mut here, format!("dans {}", super::fr(view))).changed() {
                         if here {
                             el.views.push(view.to_string());
                         } else {
@@ -271,7 +271,7 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
                     let current = b.clone();
                     let mut pick = current.clone();
                     egui::ComboBox::from_id_salt("editor-binding")
-                        .selected_text(format!("does: {}", current.label()))
+                        .selected_text(format!("action : {}", super::fr(&current.label())))
                         .height(360.0)
                         .show_ui(ui, |ui| {
                             for c in [
@@ -284,7 +284,7 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
                                     .map(|(n, _)| PadBinding::cmd(n)),
                             ) {
                                 let label = c.label();
-                                ui.selectable_value(&mut pick, c, label);
+                                ui.selectable_value(&mut pick, c, super::fr(&label).to_owned());
                             }
                         });
                     if pick != current {
@@ -293,10 +293,10 @@ fn bar(ui: &mut egui::Ui, overlay: &mut Overlay, inilla: &mut Inilla, view: &str
                     }
                 }
                 if let ElementKind::ActionSlot(slot) = &mut el.kind {
-                    ui.add(egui::DragValue::new(slot).range(1..=120).prefix("slot "));
+                    ui.add(egui::DragValue::new(slot).range(1..=120).prefix("case "));
                 }
                 let id = el.id.clone();
-                if ui.add(big("Reset this")).clicked() {
+                if ui.add(big("Réinitialiser")).clicked() {
                     if let Some(d) = default_layout().elements.into_iter().find(|d| d.id == id) {
                         inilla.layout.elements[i] = d;
                     }
