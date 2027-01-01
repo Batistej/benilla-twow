@@ -24,6 +24,15 @@ pub fn client_region(chain: &Chain) -> u32 {
 /// default, index 0 and tag 0, when the file is absent (`0x4024a4`) or either key has no value
 /// (`0x4024dd`, `0x4024fe`): both jump past the tag and the index.
 pub(crate) fn client_locale(chain: &Chain) -> Locale {
+    #[cfg(target_os = "ios")]
+    if let Some(home) = std::env::var_os("BENILLA_HOME") {
+        let path = std::path::PathBuf::from(home).join("inilla-locale.txt");
+        match std::fs::read_to_string(path).as_deref() {
+            Ok("frFR") => return Locale::from_language_country(b"fr", b"FR"),
+            Ok("enUS") => return Locale::from_language_country(b"en", b"US"),
+            _ => {}
+        }
+    }
     chain
         .read(WOW_INI)
         .map(|bytes| locale_from_ini(&bytes))
